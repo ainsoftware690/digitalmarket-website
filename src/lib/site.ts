@@ -71,7 +71,7 @@ export const site = {
   statementDescriptor: "DIGITALMARKETMART", // TODO(confirm) with your processor
 
   policy: {
-    effectiveDate: "2026-10-01",
+    effectiveDate: "2026-11-17",
     governingLaw: "State of Maryland",
     venue: "Washington County, Maryland",
     refundResponseBusinessDays: 1,

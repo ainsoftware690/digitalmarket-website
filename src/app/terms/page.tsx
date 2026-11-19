@@ -155,6 +155,33 @@ const sections: LegalSection[] = [
     body: <p>Do not misuse the website — no hacking, scraping at scale, spam or unlawful use. Website content is owned by {site.legalName} and may not be copied without permission.</p>,
   },
   {
+    id: "sms",
+    heading: "Text messaging (SMS) program",
+    body: (
+      <>
+        <p>
+          If you tick the optional SMS box on a form on our website and give your mobile number, you agree to receive
+          promotional text messages from {site.legalName}, including digital marketing offers, website development
+          promotions, SEO services, and special offers.
+        </p>
+        <ul>
+          <li>Message frequency varies. Message and data rates may apply.</li>
+          <li>Reply STOP to opt out at any time. We will send one message confirming you have been unsubscribed.</li>
+          <li>
+            Reply HELP for assistance, or contact us at <a href={`mailto:${site.email.general}`}>{site.email.general}</a>{" "}
+            or {site.phones.sales.display}.
+          </li>
+          <li>Consent is not a condition of purchase.</li>
+          <li>Carriers are not liable for delayed or undelivered messages.</li>
+        </ul>
+        <p>
+          We do not share mobile opt-in data or consent with third parties. See our{" "}
+          <Link href="/privacy#sms">Privacy Policy</Link> for details.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "law",
     heading: "Governing law and disputes",
     body: (
@@ -171,8 +198,7 @@ const sections: LegalSection[] = [
     body: (
       <p>
         We may update these Terms; the version in effect when you place an Order applies to it. If any part is found
-        unenforceable, the rest remains in force. Contact: <a href={`mailto:${site.email.general}`}>{site.email.general}</a>{" "}
-        I consent to receive marketing text messages, such as Promotional Texts, Sales, Special offers, etc., from GetMeConnect at the phone number I provided, including messages sent via auto dialer. I understand that my consent is not a condition of purchase. Message and data rates may apply. Message frequency varies. Reply HELP for assistance or STOP to opt out of receiving messages.
+        unenforceable, the rest remains in force. Contact: <a href={`mailto:${site.email.general}`}>{site.email.general}</a>.
       </p>
     ),
   },

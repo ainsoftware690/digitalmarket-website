@@ -41,7 +41,7 @@ const sections: LegalSection[] = [
         <li>To send invoices, process payments and handle refunds.</li>
         <li>To provide support and keep project records.</li>
         <li>To improve our website and measure marketing performance.</li>
-        <li>To send marketing emails or messages — only with your consent; you can unsubscribe at any time.</li>
+        <li>To send marketing emails or text messages — only with your consent; you can unsubscribe at any time.</li>
         <li>To comply with legal, tax, accounting and fraud-prevention obligations.</li>
       </ul>
     ),
@@ -58,6 +58,28 @@ const sections: LegalSection[] = [
           <li>Platforms you ask us to work in (for example your Google Ads, Meta or Shopify account).</li>
           <li>Authorities, when required by law or to protect our rights, or in a business transfer (merger or sale).</li>
         </ul>
+        <p>
+          All of the above categories exclude text messaging originator opt-in data and consent; this information will not
+          be shared with any third parties. See <a href="#sms">SMS Marketing and Privacy</a> below.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "sms",
+    heading: "SMS Marketing and Privacy",
+    body: (
+      <>
+        <p>
+          {site.legalName} sends marketing SMS messages only to individuals who have expressly opted in to receive
+          promotional communications about our own services.
+        </p>
+        <p>We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.</p>
+        <p>
+          No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. Text
+          messaging originator opt-in data and consent will not be shared with any third parties for their independent use.
+        </p>
+        <p>Message frequency varies. Message and data rates may apply. Reply STOP to unsubscribe or HELP for assistance.</p>
       </>
     ),
   },
@@ -129,11 +151,8 @@ const sections: LegalSection[] = [
   {
     id: "children",
     heading: "Children",
-    body: <p>Our services are for businesses and adults. We do not knowingly collect information from anyone under 18. 
-            I consent to receive marketing text messages, such as Promotional Texts, Sales, Special offers, etc., from GetMeConnect at the phone number I provided, including messages sent via auto dialer. I understand that my consent is not a condition of purchase. Message and data rates may apply. Message frequency varies. Reply HELP for assistance or STOP to opt out of receiving messages.
-    </p>,
-            
-   },
+    body: <p>Our services are for businesses and adults. We do not knowingly collect information from anyone under 18.</p>,
+  },
   {
     id: "contact",
     heading: "Contact and changes",

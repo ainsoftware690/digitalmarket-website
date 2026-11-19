@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { track } from "./Analytics";
 import { site } from "@/lib/site";
@@ -41,6 +40,16 @@ export const SERVICE_OPTION_BY_SLUG: Record<string, (typeof SERVICE_OPTIONS)[num
 
 const BUDGETS = ["Under $1,000", "$1,000 – $2,500", "$2,500 – $5,000", "$5,000 – $10,000", "$10,000+", "Not sure yet"];
 
+/**
+ * SMS opt-in wording registered with the carriers (A2P 10DLC marketing campaign).
+ * It must match the campaign registration word for word: change both together, and update SMS_CONSENT_VERSION.
+ */
+const SMS_CONSENT_VERSION = "2026-11-17";
+const SMS_CONSENT_TEXT =
+  `I agree to receive promotional text messages from ${site.legalName}, including digital marketing offers, ` +
+  `website development promotions, SEO services, and special offers. Message frequency varies. Message and data ` +
+  `rates may apply. Reply STOP to opt out or HELP for assistance. Consent is not a condition of purchase.`;
+
 type Variant = "audit" | "contact";
 
 async function getRecaptchaToken(action: string): Promise<string> {
@@ -52,6 +61,20 @@ async function getRecaptchaToken(action: string): Promise<string> {
   });
 }
 
+/** Lines added to the lead email so the business keeps a record of SMS consent. */
+function smsRecord(phone: string, consent: boolean): string {
+  const lines = [`Mobile number: ${phone || "(not given)"}`];
+  if (consent) {
+    lines.push(
+      `SMS consent: YES, promotional. Given ${new Date().toISOString()} on ${window.location.href}`,
+      `Consent text (version ${SMS_CONSENT_VERSION}): "${SMS_CONSENT_TEXT}"`
+    );
+  } else {
+    lines.push("SMS consent: No");
+  }
+  return lines.join("\n");
+}
+
 export default function LeadForm({ variant, defaultService = "" }: { variant: Variant; defaultService?: string }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState<string>("");
@@ -61,24 +84,29 @@ export default function LeadForm({ variant, defaultService = "" }: { variant: Va
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form).entries()) as Record<string, string>;
 
+    const phone = data.phone?.trim() ?? "";
+    const smsConsent = data.sms_consent === "yes";
+    if (smsConsent && phone.replace(/\D/g, "").length < 10) {
+      setStatus("error");
+      setError("Add your mobile number to receive text messages, or untick the text message box.");
+      return;
+    }
+
     if (variant === "audit") {
-      const phone = data.phone?.trim() ?? "";
-      const smsConsent = data.sms_consent === "yes";
-      if (smsConsent && phone.replace(/\D/g, "").length < 10) {
-        setStatus("error");
-        setError("Add your mobile number to receive text messages, or untick the text message box.");
-        return;
-      }
       data.service = "Free audit";
       const goal = data.goal?.trim();
       data.message = [
         "Free audit request.",
         `Website: ${data.website || "(none yet)"}`,
         `Main goal: ${goal || "(not given)"}`,
-        `Phone: ${phone || "(not given)"}`,
-        `SMS consent: ${smsConsent ? `YES, given ${new Date().toISOString()} on ${window.location.href}` : "No"}`,
+        smsRecord(phone, smsConsent),
       ].join("\n");
+    } else {
+      data.message = `${data.message?.trim() ?? ""}\n\n---\n${smsRecord(phone, smsConsent)}`;
     }
+    delete data.phone;
+    delete data.sms_consent;
+    delete data.goal;
 
     setStatus("sending");
     setError("");
@@ -97,7 +125,11 @@ export default function LeadForm({ variant, defaultService = "" }: { variant: Va
       }
       setStatus("sent");
       form.reset();
-      track("generate_lead", { form_name: variant === "audit" ? "free_audit" : "contact", service: data.service || "" });
+      track("generate_lead", {
+        form_name: variant === "audit" ? "free_audit" : "contact",
+        service: data.service || "",
+        sms_opt_in: smsConsent,
+      });
     } catch {
       setStatus("error");
       setError(`The message didn't send. Check your connection, or email ${site.email.general}.`);
@@ -143,45 +175,11 @@ export default function LeadForm({ variant, defaultService = "" }: { variant: Va
             />
             <Field label="Business name" name="company" autoComplete="organization" maxLength={160} />
             <Select label="Monthly marketing budget" name="budget" options={BUDGETS} />
-            <Field
-              label="Mobile number"
-              name="phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="(301) 555-0123"
-              maxLength={25}
-              hint="Optional. Needed only if you want text messages."
-              className="sm:col-span-2"
-            />
             <div className="sm:col-span-2">
               <label htmlFor="goal" className="block text-[15px] font-semibold text-ink">
                 What would you most like to improve?
               </label>
               <textarea id="goal" name="goal" rows={3} maxLength={1000} className="field mt-2" placeholder="For example: more calls from Google, more online bookings" />
-            </div>
-            <div className="sm:col-span-2 flex gap-3 rounded-[var(--radius-card)] border border-line bg-paper p-4">
-              <input
-                id="sms_consent"
-                name="sms_consent"
-                type="checkbox"
-                value="yes"
-                className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded border-line-strong accent-[#d2420e]"
-              />
-              <label htmlFor="sms_consent" className="cursor-pointer text-[14px] leading-relaxed text-muted">
-                I consent to receive text messages about appointment reminders, audit updates and project notifications from{" "}
-                {site.name} at the phone number I provided. I acknowledge that my consent is not a condition of purchase.
-                Msg &amp; data rates may apply. Msg frequency varies. Reply HELP for assistance or STOP to opt out of receiving
-                messages. For more information, please review our{" "}
-                <Link href="/privacy" className="font-semibold text-ink underline">
-                  Privacy Policy
-                </Link>{" "}
-                and{" "}
-                <Link href="/terms" className="font-semibold text-ink underline">
-                  Terms and Conditions
-                </Link>
-                .
-              </label>
             </div>
           </>
         ) : (
@@ -193,10 +191,12 @@ export default function LeadForm({ variant, defaultService = "" }: { variant: Va
               <label htmlFor="message" className="block text-[15px] font-semibold text-ink">
                 How can we help? <span className="font-normal text-muted">(required)</span>
               </label>
-              <textarea id="message" name="message" rows={5} required minLength={10} maxLength={5000} className="field mt-2" />
+              <textarea id="message" name="message" rows={5} required minLength={10} maxLength={4000} className="field mt-2" />
             </div>
           </>
         )}
+        <PhoneField />
+        <SmsConsent />
       </div>
 
       {status === "error" && (
@@ -211,9 +211,9 @@ export default function LeadForm({ variant, defaultService = "" }: { variant: Va
 
       <p className="mt-4 text-[13px] leading-relaxed text-subtle">
         We use your details only to reply. See our{" "}
-        <Link href="/privacy" className="underline">
+        <a href="/privacy" className="underline" target="_blank" rel="noopener noreferrer">
           privacy policy
-        </Link>
+        </a>
         .{RECAPTCHA_SITE_KEY && (
           <>
             {" "}This form is protected by reCAPTCHA and the Google{" "}
@@ -223,6 +223,61 @@ export default function LeadForm({ variant, defaultService = "" }: { variant: Va
         )}
       </p>
     </form>
+  );
+}
+
+/** Optional mobile number, placed directly above the SMS box it belongs to. */
+function PhoneField() {
+  return (
+    <Field
+      label="Mobile number"
+      name="phone"
+      type="tel"
+      inputMode="tel"
+      autoComplete="tel"
+      placeholder="(301) 555-0123"
+      maxLength={25}
+      hint="Optional. Only needed for text messages."
+      className="sm:col-span-2"
+    />
+  );
+}
+
+/**
+ * SMS opt-in (A2P 10DLC). Optional and unchecked by default; the form submits without it.
+ * The legal links open in a new tab so the visitor doesn't lose what they've typed.
+ */
+function SmsConsent() {
+  return (
+    <div className="flex gap-3 rounded-[var(--radius-card)] border border-line bg-paper p-4 sm:col-span-2">
+      <input
+        id="sms_consent"
+        name="sms_consent"
+        type="checkbox"
+        value="yes"
+        defaultChecked={false}
+        className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded border-line-strong accent-[#d2420e]"
+      />
+      <div className="text-[14px] leading-relaxed text-muted">
+        <label htmlFor="sms_consent" className="cursor-pointer">
+          I agree to receive promotional text messages from {site.legalName}, including digital marketing offers, website
+          development promotions, SEO services, and special offers.
+          <span className="mt-2 block">
+            Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for assistance.
+            Consent is not a condition of purchase.
+          </span>
+        </label>
+        <span className="mt-2 block">
+          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline">
+            Privacy Policy
+          </a>
+          {" · "}
+          <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline">
+            Terms of Service
+          </a>
+        </span>
+      </div>
+    </div>
   );
 }
 
