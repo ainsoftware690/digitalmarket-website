@@ -74,11 +74,11 @@ const sections: LegalSection[] = [
           {site.legalName} sends marketing SMS messages only to individuals who have expressly opted in to receive
           promotional communications about our own services.
         </p>
-        <p>We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.</p>
         <p>
-          No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. Text
-          messaging originator opt-in data and consent will not be shared with any third parties for their independent use.
+          No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. We do
+          not sell or share SMS opt-in data or consent with third parties for marketing purposes.
         </p>
+        <p>Text messaging originator opt-in data and consent will not be shared with any third parties for their independent use.</p>
         <p>Message frequency varies. Message and data rates may apply. Reply STOP to unsubscribe or HELP for assistance.</p>
       </>
     ),

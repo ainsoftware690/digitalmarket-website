@@ -156,27 +156,23 @@ const sections: LegalSection[] = [
   },
   {
     id: "sms",
-    heading: "Text messaging (SMS) program",
+    heading: "SMS Marketing Terms",
     body: (
       <>
         <p>
-          If you tick the optional SMS box on a form on our website and give your mobile number, you agree to receive
-          promotional text messages from {site.legalName}, including digital marketing offers, website development
-          promotions, SEO services, and special offers.
+          {site.legalName} offers an optional recurring SMS marketing program featuring promotions and information about
+          our digital services.
         </p>
-        <ul>
-          <li>Message frequency varies. Message and data rates may apply.</li>
-          <li>Reply STOP to opt out at any time. We will send one message confirming you have been unsubscribed.</li>
-          <li>
-            Reply HELP for assistance, or contact us at <a href={`mailto:${site.email.general}`}>{site.email.general}</a>{" "}
-            or {site.phones.sales.display}.
-          </li>
-          <li>Consent is not a condition of purchase.</li>
-          <li>Carriers are not liable for delayed or undelivered messages.</li>
-        </ul>
+        <p>Message frequency varies. Message and data rates may apply.</p>
+        <p>Reply STOP to unsubscribe. Reply HELP for assistance.</p>
+        <p>Consent is not a condition of purchase.</p>
         <p>
-          We do not share mobile opt-in data or consent with third parties. See our{" "}
-          <Link href="/privacy#sms">Privacy Policy</Link> for details.
+          For support, contact <a href={`mailto:${site.email.general}`}>{site.email.general}</a> or{" "}
+          <a href={`tel:${site.phones.support.e164}`}>{site.phones.support.display}</a>.
+        </p>
+        <p>Carriers are not liable for delayed or undelivered messages.</p>
+        <p>
+          Privacy Policy: <a href="https://www.digitalmarketmart.com/privacy">https://www.digitalmarketmart.com/privacy</a>
         </p>
       </>
     ),

@@ -44,11 +44,14 @@ const BUDGETS = ["Under $1,000", "$1,000 – $2,500", "$2,500 – $5,000", "$5,0
  * SMS opt-in wording registered with the carriers (A2P 10DLC marketing campaign).
  * It must match the campaign registration word for word: change both together, and update SMS_CONSENT_VERSION.
  */
-const SMS_CONSENT_VERSION = "2026-11-17";
+const SMS_CONSENT_VERSION = "2026-12-01";
+const SMS_PRIVACY_URL = "https://www.digitalmarketmart.com/privacy";
+const SMS_TERMS_URL = "https://www.digitalmarketmart.com/terms";
 const SMS_CONSENT_TEXT =
-  `I agree to receive promotional text messages from ${site.legalName}, including digital marketing offers, ` +
-  `website development promotions, SEO services, and special offers. Message frequency varies. Message and data ` +
-  `rates may apply. Reply STOP to opt out or HELP for assistance. Consent is not a condition of purchase.`;
+  `I agree to receive recurring marketing SMS messages from ${site.legalName} about digital marketing, SEO, ` +
+  `website development, and promotional offers. Message frequency varies. Message and data rates may apply. ` +
+  `Reply STOP to unsubscribe or HELP for assistance. Consent is not a condition of purchase. ` +
+  `Privacy Policy: ${SMS_PRIVACY_URL} Terms of Service: ${SMS_TERMS_URL}`;
 
 type Variant = "audit" | "contact";
 
@@ -66,7 +69,7 @@ function smsRecord(phone: string, consent: boolean): string {
   const lines = [`Mobile number: ${phone || "(not given)"}`];
   if (consent) {
     lines.push(
-      `SMS consent: YES, promotional. Given ${new Date().toISOString()} on ${window.location.href}`,
+      `SMS consent: YES, marketing. Given ${new Date().toISOString()} on ${window.location.href}`,
       `Consent text (version ${SMS_CONSENT_VERSION}): "${SMS_CONSENT_TEXT}"`
     );
   } else {
@@ -258,22 +261,25 @@ function SmsConsent() {
         defaultChecked={false}
         className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded border-line-strong accent-[#d2420e]"
       />
-      <div className="text-[14px] leading-relaxed text-muted">
+      <div className="min-w-0 text-[14px] leading-relaxed text-muted">
         <label htmlFor="sms_consent" className="cursor-pointer">
-          I agree to receive promotional text messages from {site.legalName}, including digital marketing offers, website
-          development promotions, SEO services, and special offers.
+          I agree to receive recurring marketing SMS messages from {site.legalName} about digital marketing, SEO, website
+          development, and promotional offers.
           <span className="mt-2 block">
-            Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for assistance.
+            Message frequency varies. Message and data rates may apply. Reply STOP to unsubscribe or HELP for assistance.
             Consent is not a condition of purchase.
           </span>
         </label>
-        <span className="mt-2 block">
-          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline">
-            Privacy Policy
+        <span className="mt-2 block [overflow-wrap:anywhere]">
+          Privacy Policy:{" "}
+          <a href={SMS_PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline">
+            {SMS_PRIVACY_URL}
           </a>
-          {" · "}
-          <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline">
-            Terms of Service
+        </span>
+        <span className="block [overflow-wrap:anywhere]">
+          Terms of Service:{" "}
+          <a href={SMS_TERMS_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline">
+            {SMS_TERMS_URL}
           </a>
         </span>
       </div>
