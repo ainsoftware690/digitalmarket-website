@@ -43,8 +43,8 @@ export const site = {
 
   phones: {
     sales: {
-      e164: "+13014786786",
-      display: "+1 (301) 478-6786",
+      e164: "+12408531909",
+      display: "+1 2408531909",
       label: "Sales & New Projects",
       purpose: "New enquiries, quotes and project consultations. Also our WhatsApp Business line.",
       whatsapp: true,
@@ -67,7 +67,7 @@ export const site = {
    * Proof (case studies, reviews, logos) now lives in src/lib/proof.ts.
    */
 
-  /** Shown on the refund policy & checkout so customers recognise the charge. */
+  /** Shown on the refund policy & checkut so customers recognise the charge. */
   statementDescriptor: "DIGITALMARKETMART", // TODO(confirm) with your processor
 
   policy: {
