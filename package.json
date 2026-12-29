@@ -6,7 +6,9 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check:config": "node scripts/check-config.mjs",
+    "test:providers": "node qa/providers.mjs"
   },
   "dependencies": {
     "framer-motion": "^14.0.0",

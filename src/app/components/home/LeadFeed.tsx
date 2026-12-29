@@ -47,7 +47,7 @@ export default function LeadFeed() {
               <span className="pulse-ring absolute h-2.5 w-2.5 rounded-full bg-[#3ddc97]" />
               <span className="h-2.5 w-2.5 rounded-full bg-[#3ddc97]" />
             </span>
-            <span className="text-sm font-semibold text-white">New enquiries</span>
+            <span className="text-sm font-semibold text-white">Example inbox</span>
           </div>
           <span className="text-xs text-white/60">All channels, one inbox</span>
         </div>

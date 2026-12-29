@@ -85,15 +85,15 @@ export default function PricingPage() {
                     const svc = serviceBySlug[s.slug];
                     return (
                       <tr key={s.slug} className="border-b border-line last:border-0">
-                        <th scope="row" className="p-6 align-top font-normal">
+                        <th scope="row" className="p-3 sm:p-6 align-top font-normal">
                           <Link href={`/services/${s.slug}`} className="title text-lg text-ink hover:text-signal-press">
                             {s.label}
                           </Link>
                           <span className="mt-1 block text-[15px] text-muted">{svc.summary}</span>
                           <span className="mt-2 block text-[14px] text-subtle">Includes: {svc.deliverables.join(", ")}</span>
                         </th>
-                        <td className="w-[34%] p-6 text-right align-top">
-                          <span className="display block text-[1.5rem] text-ink">{priceLabel(svc)}</span>
+                        <td className="w-[34%] p-3 sm:p-6 text-right align-top">
+                          <span className="display block text-lg sm:text-[1.5rem] text-ink">{priceLabel(svc)}</span>
                           <span className="mt-1 block text-[14px] text-muted">
                             {svc.billing === "monthly" ? "Month to month" : svc.billing === "one-time" ? "Fixed-price project" : "Quoted per project"}
                           </span>

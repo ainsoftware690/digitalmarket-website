@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Public_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import Script from "next/script";
 import "./globals.css";
 import Navbar from "./components/Navbar";
@@ -10,16 +10,17 @@ import RevealObserver from "./components/motion/RevealObserver";
 import { site } from "@/lib/site";
 import { jsonLdString, organizationJsonLd } from "@/lib/seo";
 
-const archivo = Archivo({
+const archivo = localFont({
+  src: "./fonts/archivo.woff2",
+  weight: "100 900",
   variable: "--font-archivo",
-  subsets: ["latin"],
-  axes: ["wdth"],
   display: "swap",
 });
 
-const publicSans = Public_Sans({
+const publicSans = localFont({
+  src: "./fonts/public-sans.woff2",
+  weight: "100 900",
   variable: "--font-public-sans",
-  subsets: ["latin"],
   display: "swap",
 });
 

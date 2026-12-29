@@ -8,6 +8,7 @@ const company = [
   { label: "Work", href: "/work" },
   { label: "Pricing", href: "/pricing" },
   { label: "Industries", href: "/industries" },
+  { label: "Locations", href: "/locations" },
   { label: "GCC markets", href: "/vista" },
   { label: "Contact", href: "/contact" },
 ];

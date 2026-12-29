@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { caseStudies, clientLogos, liveProjects, MIN_REVIEWS_FOR_RATING, reviews } from "@/lib/proof";
+import { clientLogos, liveProjects, MIN_REVIEWS_FOR_RATING, reviews } from "@/lib/proof";
 import { Container, SectionHeading } from "../ui/SectionHeading";
 import { BrowserFrame, PhoneFrame } from "./DeviceFrames";
 
@@ -30,34 +30,39 @@ export function ClientLogos() {
   );
 }
 
-/** Real client sites in device frames. Case studies take over this slot once they exist. */
+/** Keep the working examples visible even after reviews are added. */
 export function WorkPreview({ showAllLink = true }: { showAllLink?: boolean }) {
-  const featured = caseStudies.slice(0, 3);
-
-  return (
-    <section aria-labelledby="work-heading" className="relative overflow-hidden bg-paper py-20 sm:py-28">
+  if (showAllLink) return (
+    <section className="bg-paper py-14" aria-label="Project directory">
       <Container>
-        <div className="flex flex-wrap items-end justify-between gap-6" data-reveal>
-          <SectionHeading
-            id="work-heading"
-            title={featured.length ? "Recent results" : "Live sites we've built"}
-            lead={
-              featured.length
-                ? "What we did, and what changed for the business."
-                : "Real projects, live right now. Open them on your phone and check how they load."
-            }
-          />
-          {showAllLink && (
-            <Link href="/work" className="btn btn-secondary">
-              All work
+        <SectionHeading title="See what customers can do" lead="Open a project to compare the desktop and mobile layouts, then try the website yourself." />
+        <div className="mt-8 grid gap-5 md:grid-cols-3">
+          {liveProjects.map(p=>(
+            <Link key={p.slug} href={`/work#${p.slug}`} className="group overflow-hidden rounded-2xl border border-line bg-white transition hover:border-signal">
+              {p.desktop && <Image src={p.desktop} unoptimized alt={`${p.name} desktop preview`} width={1440} height={900} className="w-full border-b border-line" />}
+              <div className="p-5">
+                <p className="text-sm font-semibold text-signal-press">{p.industry}</p>
+                <h3 className="title mt-2 text-xl text-ink">{p.name}</h3>
+                <p className="mt-2 text-muted">{p.task}</p>
+                <span className="link mt-4 inline-block">View project →</span>
+              </div>
             </Link>
-          )}
+          ))}
         </div>
-
+      </Container>
+    </section>
+  );
+  return (
+    <section aria-labelledby="work-heading" className="relative overflow-hidden bg-paper py-16">
+      <Container>
+        <SectionHeading id="work-heading" title="Three customer journeys" lead="Screenshots show the designs in our portfolio. The live websites may have changed since delivery." />
+        <nav aria-label="Jump to project" className="mt-6 flex flex-wrap gap-4">
+          {liveProjects.map(p => <a key={p.slug} className="link" href={`#${p.slug}`}>{p.name}</a>)}
+        </nav>
         <ul className="mt-16 space-y-24 lg:space-y-32">
           {liveProjects.map((p, i) => (
-            <li key={p.href} className={`grid items-center gap-10 lg:grid-cols-[1.45fr_1fr] lg:gap-16 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`}>
-              <div className="relative" data-reveal="scale">
+            <li id={p.slug} key={p.href} className={`scroll-mt-28 grid items-center gap-10 lg:grid-cols-[1.45fr_1fr] lg:gap-16 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`}>
+              <div className="relative mb-10 lg:mb-0">
                 {p.desktop && <BrowserFrame src={p.desktop} alt={`${p.name} homepage on desktop`} url={p.href.replace("https://", "")} />}
                 {p.mobile && (
                   <div className={`absolute -bottom-10 w-[24%] min-w-[96px] ${i % 2 ? "-left-4 lg:-left-8" : "-right-4 lg:-right-8"}`}>
@@ -65,14 +70,21 @@ export function WorkPreview({ showAllLink = true }: { showAllLink?: boolean }) {
                   </div>
                 )}
               </div>
-              <div data-reveal>
+              <div>
                 <p className="text-[15px] font-semibold text-signal-press">{p.industry}</p>
                 <h3 className="display-md mt-2 text-[clamp(1.9rem,3vw,2.6rem)] text-ink">{p.name}</h3>
                 <p className="mt-4 text-lg leading-relaxed text-muted">{p.description}</p>
-                <a href={p.href} target="_blank" rel="noopener noreferrer" className="link mt-6 inline-flex items-center gap-1.5 text-[17px]">
+                <h4 className="title mt-5 text-xl text-ink">{p.task}</h4>
+                <p className="mt-2 leading-relaxed text-muted">{p.inspect}</p>
+                <div className="mt-5 flex flex-wrap gap-4 text-sm">
+                  {p.desktop && <a className="link" data-track="preview" href={p.desktop} target="_blank" rel="noopener noreferrer">Desktop screenshot ↗</a>}
+                  {p.mobile && <a className="link" data-track="preview" href={p.mobile} target="_blank" rel="noopener noreferrer">Mobile screenshot ↗</a>}
+                </div>
+                <a data-track="project" href={p.href} target="_blank" rel="noopener noreferrer" className="link mt-6 inline-flex items-center gap-1.5 text-[17px]">
                   Visit the live site <ArrowUpRight className="h-4 w-4" aria-hidden />
                   <span className="sr-only">(opens in a new tab)</span>
                 </a>
+                <a href={p.href + p.path} data-track="project" className="mt-3 block font-semibold text-ink underline" target="_blank" rel="noopener noreferrer">{p.example} ↗</a>
               </div>
             </li>
           ))}
@@ -105,7 +117,7 @@ export function Reviews() {
                 <div>
                   <p className="font-semibold text-ink">{r.name}</p>
                   <p className="text-sm text-muted">
-                    {r.role}, {r.company}
+                    {[r.role, r.company].filter(Boolean).join(", ")}
                   </p>
                 </div>
               </div>

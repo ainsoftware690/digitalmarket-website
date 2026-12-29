@@ -1,19 +1,21 @@
+import { markets } from "@/lib/markets";
 import type { MetadataRoute } from "next";
 import { services } from "../lib/services";
 import { INDUSTRY_SLUGS } from "../lib/industries";
 import { site } from "../lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
+
   const entry = (path: string, priority: number, changeFrequency: "weekly" | "monthly" | "yearly" = "monthly") => ({
     url: `${site.url}${path}`,
-    lastModified: now,
     changeFrequency,
     priority,
   });
 
   return [
-    entry("", 1, "weekly"),
+    entry("/locations", 0.8),
+    ...markets.map(m => entry(`/locations/${m.slug}`, 0.8)),
+    entry("/", 1, "weekly"),
     entry("/services", 0.9),
     ...services.map((s) => entry(`/services/${s.slug}`, s.category === "education" ? 0.5 : 0.9)),
     entry("/free-audit", 0.9),

@@ -40,6 +40,7 @@ const sections: LegalSection[] = [
         <li>To reply to enquiries, prepare quotes and deliver the services you buy.</li>
         <li>To send invoices, process payments and handle refunds.</li>
         <li>To provide support and keep project records.</li>
+        <li>To review project feedback privately and publish quotes only with your approval. Contact us to request removal.</li>
         <li>To improve our website and measure marketing performance.</li>
         <li>To send marketing emails or text messages — only with your consent; you can unsubscribe at any time.</li>
         <li>To comply with legal, tax, accounting and fraud-prevention obligations.</li>
@@ -55,6 +56,8 @@ const sections: LegalSection[] = [
         <p>We share information only with:</p>
         <ul>
           <li>Service providers acting for us — payment processing, hosting, email, CRM, scheduling and analytics — under contracts that require them to protect it.</li>
+          <li>Visitors to our website may see your approved testimonial, name and company when you opt in and confirm the wording.</li>
+          <li>Messages sent in chat are processed by our configured AI provider (xAI or Groq) to generate replies. Avoid sharing sensitive details in chat. Resend processes website form emails.</li>
           <li>Platforms you ask us to work in (for example your Google Ads, Meta or Shopify account).</li>
           <li>Authorities, when required by law or to protect our rights, or in a business transfer (merger or sale).</li>
         </ul>

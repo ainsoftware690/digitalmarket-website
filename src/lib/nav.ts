@@ -39,6 +39,7 @@ export const pillars: Pillar[] = [
 
 export const mainNav = [
   { href: "/industries", label: "Industries" },
+  { href: "/locations", label: "Locations" },
   { href: "/work", label: "Work" },
   { href: "/pricing", label: "Pricing" },
   { href: "/about", label: "About" },

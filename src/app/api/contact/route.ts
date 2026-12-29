@@ -1,10 +1,11 @@
+import { site } from "@/lib/site";
 import { Resend } from "resend";
 import { NextRequest, NextResponse } from "next/server";
 
 // Created on first request so a missing key never breaks the build.
 let resendClient: Resend | null = null;
 function getResend(): Resend | null {
-  const key = process.env.RESEND_API_KEY;
+  const key = process.env.RESEND_API_KEY?.trim();
   if (!key) return null;
   resendClient ??= new Resend(key);
   return resendClient;
@@ -55,7 +56,7 @@ interface RecaptchaResponse {
 }
 
 async function verifyRecaptcha(
-  token: string
+  token: string, expectedAction: string
 ): Promise<{ ok: boolean; score: number }> {
   const secret = process.env.RECAPTCHA_SECRET_KEY;
 
@@ -75,7 +76,8 @@ async function verifyRecaptcha(
       {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: `secret=${secret}&response=${token}`,
+        body: new URLSearchParams({ secret, response: token }),
+        signal: AbortSignal.timeout(8000),
       }
     );
 
@@ -83,7 +85,7 @@ async function verifyRecaptcha(
     const score = data.score ?? 0;
 
     // 0.5 standard threshold. Bot = low score.
-    return { ok: data.success && score >= 0.5, score };
+    return { ok: data.success && data.action === expectedAction && score >= 0.5, score };
   } catch (err) {
     console.error("[contact/route] reCAPTCHA verify error:", err);
     return { ok: false, score: 0 };
@@ -109,7 +111,7 @@ function validatePayload(data: unknown): {
   }
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!d.email || typeof d.email !== "string" || !emailRegex.test(d.email)) {
+  if (!d.email || typeof d.email !== "string" || d.email.length > 254 || !emailRegex.test(d.email)) {
     errors.push("Valid email is required");
   }
 
@@ -127,6 +129,9 @@ function validatePayload(data: unknown): {
     errors.push("Name must be under 120 characters");
   }
 
+  if ([d.name, d.service].some(value => typeof value === "string" && /[\r\n]/.test(value))) {
+    errors.push("Use a single line for name and service.");
+  }
   if (errors.length > 0) return { valid: false, errors };
 
   return {
@@ -258,7 +263,7 @@ function userConfirmationHtml(p: ContactPayload): string {
             <td style="background:linear-gradient(135deg,#6366f1,#14b8a6);border-radius:16px 16px 0 0;padding:40px;text-align:center;">
               <div style="width:64px;height:64px;background:rgba(255,255,255,0.2);border-radius:50%;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;font-size:28px;line-height:64px;">✅</div>
               <h1 style="margin:0;color:#ffffff;font-size:28px;font-weight:700;">Message Received!</h1>
-              <p style="margin:10px 0 0;color:rgba(255,255,255,0.85);font-size:15px;">Thank you, ${p.name}. We'll get back to you within 24 hours.</p>
+              <p style="margin:10px 0 0;color:rgba(255,255,255,0.85);font-size:15px;">Thank you, ${p.name}. ${p.service === 'Free audit' ? 'Expect your audit within two business days.' : 'We will reply within one business day.'}</p>
             </td>
           </tr>
 
@@ -278,15 +283,15 @@ function userConfirmationHtml(p: ContactPayload): string {
 
               <p style="margin:0 0 8px;color:#cbd5e1;font-size:15px;">In the meantime, you can:</p>
               <ul style="margin:0 0 28px;padding-left:20px;color:#94a3b8;font-size:14px;line-height:2;">
-                <li>Browse our <a href="https://digitalmarketmart.com" style="color:#14b8a6;text-decoration:none;">portfolio</a></li>
-                <li>Call us directly at <strong style="color:#f1f5f9;">+1 (240) 217-6149</strong></li>
+                <li>Browse our <a href="${site.url}/work" style="color:#14b8a6;text-decoration:none;">portfolio</a></li>
+                <li>Call us directly at <strong style="color:#f1f5f9;">${site.phones.sales.display}</strong></li>
                 <li>Reply to this email for urgent matters</li>
               </ul>
 
               <table width="100%" cellpadding="0" cellspacing="0">
                 <tr>
                   <td align="center">
-                    <a href="https://digitalmarketmart.com" style="display:inline-block;background:linear-gradient(135deg,#6366f1,#14b8a6);color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:10px;font-size:15px;font-weight:600;">
+                    <a href="${site.url}" style="display:inline-block;background:linear-gradient(135deg,#6366f1,#14b8a6);color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:10px;font-size:15px;font-weight:600;">
                       Visit Our Website
                     </a>
                   </td>
@@ -338,16 +343,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const input = body as Record<string, unknown>;
+    const feedback = input.kind === "feedback";
+    const project = optional(input.project,120);
+    if (feedback && (!project || !payload.company || typeof input.publish !== "boolean" || payload.message.length > 2000)) {
+      return NextResponse.json({ success: false, message: "Check feedback fields." }, {status: 422});
+    }
     // 3. reCAPTCHA check
     const token =
       body && typeof body === "object" && "token" in body
         ? String((body as Record<string, unknown>).token ?? "")
         : "";
 
-    const recaptcha = await verifyRecaptcha(token);
+    const recaptcha = await verifyRecaptcha(token, feedback ? "feedback" : payload.service === "Free audit" ? "free_audit" : "contact");
     if (!recaptcha.ok) {
       console.warn(
-        `[contact/route] Bot blocked. Score: ${recaptcha.score}, email: ${payload.email}`
+        `[contact/route] Bot blocked. Score: ${recaptcha.score}`
       );
       return NextResponse.json(
         { success: false, message: "Verification failed. Please try again." },
@@ -359,66 +370,60 @@ export async function POST(req: NextRequest) {
     if (!resend) {
       console.error("[contact/route] RESEND_API_KEY is not set");
       return NextResponse.json(
-        { success: false, message: "Our form is temporarily unavailable. Please email helpdesk@digitalmarketmart.com or call +1 (301) 478-6786." },
+        { success: false, message: `Our form is temporarily unavailable. Please email helpdesk@digitalmarketmart.com or call ${site.phones.sales.display}.` },
         { status: 503 }
       );
+    }
+
+    const fromAddress = process.env.RESEND_FROM_EMAIL?.trim() || "contact@digitalmarketmart.com";
+    const inbox = process.env.RESEND_TO_EMAIL?.trim() || site.email.general;
+    const from = `${site.name} <${fromAddress}>`;
+
+    // Send only to our team. A submission can never publish a review or trigger a sales reply.
+    if (feedback) {
+      const consent = input.publish === true ? "Requested publication. Verify identity and obtain final written approval." : "Private only. Do not publish.";
+      const result = await resend.emails.send({
+        from,
+        to: [inbox],
+        replyTo: payload.email,
+        subject: input.publish === true ? "Project feedback · approval pending" : "Private project feedback",
+        text: [
+          consent, new Date().toISOString(), "Feedback form v1",
+          JSON.stringify({name: payload.name, company: payload.company, project, email: payload.email}),
+          "Client message", payload.message
+        ].join("\n")
+      });
+      const sent = Boolean(!result.error && result.data?.id);
+      return NextResponse.json({success: sent}, {status: sent ? 200 : 502});
     }
 
     // 4. Escape user input before it is placed into email HTML
     const safe = escapePayload(payload);
 
-    // 5. Send both emails in parallel
-    const [adminResult, userResult] = await Promise.allSettled([
-      // Notify helpdesk
-      resend.emails.send({
-        from: "Digital Market Mart <contact@digitalmarketmart.com>",
-        to: ["helpdesk@digitalmarketmart.com"],
-        replyTo: payload.email,
-        subject: `New Inquiry – ${payload.service ?? "General"} from ${payload.name}`,
-        html: adminEmailHtml(safe),
-      }),
-
-      // Confirm to user
-      resend.emails.send({
-        from: "Digital Market Mart <contact@digitalmarketmart.com>",
-        to: [payload.email],
-        subject: "We received your message – Digital Market Mart",
+    // Send a receipt only after Resend has accepted the helpdesk message.
+    const admin = await resend.emails.send({
+      from, to: [inbox], replyTo: payload.email,
+      subject: `New Inquiry – ${payload.service ?? "General"} from ${payload.name}`,
+      html: adminEmailHtml(safe),
+    });
+    if (admin.error || !admin.data?.id) {
+      console.error("[contact] Helpdesk delivery request failed");
+      return NextResponse.json({success:false, message:`We could not submit your request. Please email ${site.email.general}.`},{status:502});
+    }
+    try {
+      const receipt = await resend.emails.send({
+        from, to: [payload.email], replyTo: inbox,
+        subject: payload.service === "Free audit" ? "Your website audit request – Digital Market Mart" : "We received your message – Digital Market Mart",
         html: userConfirmationHtml(safe),
-      }),
-    ]);
-
-    // 6. Handle results — Resend resolves with { error } instead of throwing
-    const adminFailed =
-      adminResult.status === "rejected" || Boolean(adminResult.value?.error);
-    if (adminFailed) {
-      console.error(
-        "[contact/route] Admin email failed:",
-        adminResult.status === "rejected" ? adminResult.reason : adminResult.value.error
-      );
-      return NextResponse.json(
-        { success: false, message: "Failed to send message. Please try again later." },
-        { status: 500 }
-      );
+      });
+      if (receipt.error || !receipt.data?.id) console.warn("[contact] Receipt not accepted");
+    } catch {
+      console.warn("[contact] Receipt unavailable");
     }
-
-    if (userResult.status === "rejected") {
-      console.warn(
-        "[contact/route] User confirmation email failed:",
-        userResult.reason
-      );
-      // Still success — admin got it
-    }
-
-    return NextResponse.json(
-      { success: true, message: "Message sent successfully!" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("[contact/route] Unexpected error:", error);
-    return NextResponse.json(
-      { success: false, message: "Internal server error" },
-      { status: 500 }
-    );
+    return NextResponse.json({success:true, message:"Message submitted."});
+  } catch {
+    console.error("[contact] Submission failed");
+    return NextResponse.json({success:false, message:"Unable to send message. Please try again later."},{status:500});
   }
 }
 

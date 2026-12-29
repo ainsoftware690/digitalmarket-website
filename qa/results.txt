@@ -1,0 +1,20 @@
+46 pages, unique titles/descriptions, canonical URLs, H1 and JSON-LD passed. 53 internal paths passed.
+Browser /
+Browser /locations
+Browser /locations/hagerstown-md
+Browser /locations/williamsport-md
+Browser /locations/smithsburg-md
+Browser /locations/boonsboro-md
+Browser /locations/frederick-md
+Browser /locations/martinsburg-wv
+Browser /locations/chambersburg-pa
+Browser /locations/waynesboro-pa
+Browser /free-audit
+Browser /contact
+Responsive layout checks passed on 12 routes at 6 widths. Calculator passed.
+404, redirect, invalid APIs, menu, mocked audit retry, city attribution and lead deduplication passed.
+Feedback validation passed
+/ layout and content passed
+/work layout and content passed
+/feedback layout and content passed
+Consent off/on, retry, no sales lead event and browser error checks passed

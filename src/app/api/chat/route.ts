@@ -1,27 +1,32 @@
-// src/app/api/chat/route.ts
-//
-// ✅ Groq Free Tier — No credit card, no subscription
-// 📦 Free limits: 14,400 requests/day | 6,000 req/min tokens
-// 🔑 Get free key: https://console.groq.com → API Keys → Create
-//
-// .env.local mein daalo:
-//   GROQ_API_KEY=gsk_xxxxxxxxxxxxxxxxxxxx
-
+import { site } from "@/lib/site";
+import { markets } from "@/lib/markets";
+import { liveProjects } from "@/lib/proof";
 import { NextRequest, NextResponse } from "next/server";
 
-// ─── Environment ──────────────────────────────────────────────────────────────
-// Missing key → the route answers 503 instead of crashing the build or server.
-const GROQ_API_KEY = process.env.GROQ_API_KEY ?? "";
-
-// ─── Constants ────────────────────────────────────────────────────────────────
-// Groq is OpenAI-compatible — same request format
-const API_URL     = "https://api.groq.com/openai/v1/chat/completions" as const;
-const MODEL       = "llama-3.3-70b-versatile" as const; // Best free model on Groq
-const MAX_TOKENS  = 1024;
+const MAX_TOKENS = 1024;
 const MAX_HISTORY = 20;
 const MAX_MSG_LEN = 1000;
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+type TextPart = { type?: string; text?: string };
+type ProviderResponse = {
+  output?: { type?: string; content?: TextPart[] }[];
+  choices?: { message?: { content?: string } }[];
+};
+
+function chatConfig() {
+  const xai = process.env.XAI_API_KEY?.trim() || process.env.GROK_API_KEY?.trim();
+  const provider = process.env.CHAT_PROVIDER?.trim().toLowerCase() || (xai ? "xai" : "groq");
+  if (provider === "xai" || provider === "grok") return {
+    provider: "xai", key: xai, model: process.env.XAI_MODEL?.trim() || "grok-4.3",
+    endpoint: "https://api.x.ai/v1/responses",
+  };
+  if (provider === "groq") return {
+    provider, key: process.env.GROQ_API_KEY?.trim(),
+    model: process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile",
+    endpoint: "https://api.groq.com/openai/v1/chat/completions",
+  };
+}
+
 type Role = "user" | "assistant";
 
 interface ChatMessage {
@@ -29,25 +34,18 @@ interface ChatMessage {
   content: string;
 }
 
-interface GroqMessage {
-  role:    "system" | "user" | "assistant";
-  content: string;
-}
-
-interface GroqResponse {
-  choices?: Array<{
-    message?: { content?: string };
-  }>;
-  error?: { message: string; type: string };
-}
-
-// ─── System prompt ────────────────────────────────────────────────────────────
-const SYSTEM_PROMPT: GroqMessage = {
+const SYSTEM_PROMPT = {
   role:    "system",
   content: `
 You are the website assistant for Digital Market Mart LLC (DMM), a digital agency
 headquartered at 30 Summer St, Hagerstown, MD 21740, USA. DMM serves businesses in the
 United States, UAE, Saudi Arabia and Qatar.
+
+PROOF AND COVERAGE
+- The portfolio at /work includes ${liveProjects.map(p => p.name + " (" + p.description + ")").join(", ")}.
+- Use the View work link for project screenshots. Do not invent reviews, performance figures or client endorsements.
+- Our /locations guides cover ${markets.map(m=>m.city + ", " + m.state).join(" | ")}. These are markets, not office addresses. Confirm any visit with the team first.
+- Reply in the visitor's language. Chat cannot submit forms, send email or make appointments. Direct visitors to Contact or Free audit. Do not request private credentials or payment details.
 
 WHAT DMM DOES
 - Build: website design and development (from $999), e-commerce stores (from $2,499),
@@ -68,8 +66,8 @@ HOW DMM WORKS
   video within two business days. Request it at /free-audit.
 
 CONTACT
-- New projects: +1 (301) 478-6786 (also WhatsApp)
-- Existing clients, support and billing: +1 (240) 217-6149
+- New projects: ${site.phones.sales.display} (also WhatsApp)
+- Existing clients, support and billing: ${site.phones.support.display}
 - Email: helpdesk@digitalmarketmart.com
 - Hours: Mon–Fri 9 AM – 6 PM ET; weekends by appointment
 
@@ -127,72 +125,34 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     );
   }
 
-  if (!GROQ_API_KEY) {
-    return NextResponse.json(
-      { error: "The assistant is offline right now. Please call +1 (301) 478-6786 or email helpdesk@digitalmarketmart.com." },
-      { status: 503 },
-    );
-  }
-
-  // 3. Build Groq messages: system prompt first, then conversation history
-  const groqMessages: GroqMessage[] = [
-    SYSTEM_PROMPT,
-    ...messages.map(({ role, content }) => ({ role, content })),
-  ];
-
-  // 4. Call Groq API
-  let groqResponse: Response;
+  const config = chatConfig();
+  const fallback = `Please call ${site.phones.sales.display} or email ${site.email.general}.`;
+  if (!config?.key) return NextResponse.json({ error: `Chat is offline. ${fallback}` }, {status:503});
+  const history = messages.map(({role,content})=>({role,content}));
+  const isXai = config.provider === "xai";
+  const payload = isXai
+    ? { model: config.model, input: [SYSTEM_PROMPT, ...history], max_output_tokens: MAX_TOKENS, store: false }
+    : { model: config.model, messages: [SYSTEM_PROMPT, ...history], max_completion_tokens: MAX_TOKENS, temperature: 0.3 };
   try {
-    groqResponse = await fetch(API_URL, {
-      method:  "POST",
-      headers: {
-        "Content-Type":  "application/json",
-        "Authorization": `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model:      MODEL,
-        messages:   groqMessages,
-        max_tokens: MAX_TOKENS,
-        temperature: 0.3,
-      }),
+    const response = await fetch(config.endpoint, {
+      method: "POST", cache: "no-store", redirect: "error",
+      signal: AbortSignal.any([req.signal, AbortSignal.timeout(25000)]),
+      headers: { "Content-Type":"application/json", Authorization: `Bearer ${config.key}` },
+      body: JSON.stringify(payload),
     });
-  } catch (networkErr) {
-    console.error("[chat/route] Network error reaching Groq:", networkErr);
-    return NextResponse.json(
-      { error: "Could not reach AI service. Please try again." },
-      { status: 503 },
-    );
-  }
-
-  // 5. Handle Groq errors
-  if (!groqResponse.ok) {
-    const errBody = await groqResponse.json().catch(() => ({})) as GroqResponse;
-    console.error("[chat/route] Groq error:", groqResponse.status, errBody);
-
-    if (groqResponse.status === 429) {
-      return NextResponse.json(
-        { error: "Rate limit reached. Please wait a moment and try again." },
-        { status: 429 },
-      );
+    if (!response.ok) {
+      console.warn("[chat]",config.provider,response.status);
+      if (response.status === 429) return NextResponse.json({error: "Chat is busy. Please try again in a moment."},{status:429});
+      return NextResponse.json({error:`Chat is unavailable. ${fallback}`},{status:502});
     }
-
-    return NextResponse.json(
-      { error: "AI service returned an unexpected error. Please try again." },
-      { status: 502 },
-    );
+    const data = await response.json() as ProviderResponse;
+    const reply = isXai
+      ? data.output?.filter(item=>item.type==="message").flatMap(item=>item.content??[])
+        .filter(part=>part.type==="output_text" && typeof part.text==="string").map(part=>part.text).join("\n")
+      : data.choices?.[0]?.message?.content;
+    if (typeof reply !== "string" || !reply.trim()) return NextResponse.json({error:`No reply received. ${fallback}`},{status:502});
+    return NextResponse.json({reply:reply.trim()},{headers:{"Cache-Control":"no-store"}});
+  } catch {
+    return NextResponse.json({error:`Could not reach the assistant. ${fallback}`},{status:503});
   }
-
-  // 6. Extract and return reply
-  const data  = (await groqResponse.json()) as GroqResponse;
-  const reply = data.choices?.[0]?.message?.content;
-
-  if (!reply) {
-    console.error("[chat/route] Unexpected Groq response shape:", data);
-    return NextResponse.json(
-      { error: "AI service returned an empty response." },
-      { status: 502 },
-    );
-  }
-
-  return NextResponse.json({ reply });
 }

@@ -464,11 +464,11 @@ export default function Chatbot(): JSX.Element {
       <div
         id="dmm-chat-panel"
         role="dialog"
-        aria-modal="true"
+        inert={!isOpen}
         aria-label="DMM AI Chat Assistant"
         className={`
           fixed bottom-24 right-6 z-50
-          w-[360px] max-h-[580px] flex flex-col
+          w-[360px] max-h-[min(580px,calc(100dvh-106px))] flex flex-col
           rounded-2xl overflow-hidden
           border border-[#d9e0e8]
           shadow-[0_24px_64px_-12px_rgba(3,42,76,0.4)]
@@ -489,13 +489,18 @@ export default function Chatbot(): JSX.Element {
 
         <MessageList messages={allMessages} isLoading={isLoading} />
 
+        <nav aria-label="Chat shortcuts" className="flex shrink-0 justify-center gap-4 border-t border-line py-2 text-xs font-semibold text-ink underline">
+          <a href="/work" data-track="work">View work</a>
+          <a href="/free-audit">Free audit</a>
+          <a href="/contact" data-track="contact">Contact team</a>
+        </nav>
         <ChatInput onSend={handleSend} disabled={isLoading} />
 
         <p
           className="text-center text-[10px] pb-1.5 flex-shrink-0 select-none"
           style={{ color: "#6b7c8f" }}
         >
-          AI assistant. It can make mistakes; the team confirms every quote.
+          AI can make mistakes. Please keep sensitive details out of chat.
         </p>
       </div>
 

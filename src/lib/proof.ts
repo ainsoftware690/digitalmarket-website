@@ -46,6 +46,11 @@ export type CaseStudy = {
 };
 
 export type LiveProject = {
+  slug: string;
+  task: string;
+  inspect: string;
+  example: string;
+  path: string;
   name: string;
   industry: string;
   description: string;
@@ -65,25 +70,40 @@ export const caseStudies: CaseStudy[] = [];
 export const liveProjects: LiveProject[] = [
   {
     name: "ReservationKart",
+    slug: "reservationkart",
+    task: "Plan a trip online or speak to an agent",
+    inspect: "Compare the flight search with the call option. A traveler can choose between browsing dates and asking a person for help.",
+    example: "Explore flight search",
+    path: "/flights",
     industry: "Travel & Tourism",
-    description: "Travel booking platform with search, listings and checkout.",
-    href: "https://reservationkart.com",
+    description: "Travel website with flight search, hotel listings and phone support.",
+    href: "https://www.reservationkart.com",
     desktop: "/images/work/reservationkart-desktop.webp",
     mobile: "/images/work/reservationkart-mobile.webp",
   },
   {
     name: "ReservationCarRent",
+    slug: "reservationcarrent",
+    task: "Find a car for a specific pickup date",
+    inspect: "Look at the order of the fields. The driver can set pickup and return details before browsing the fleet, or go straight to a vehicle category.",
+    example: "Browse the fleet",
+    path: "/car",
     industry: "Automotive & Rentals",
     description: "Car rental booking site with fleet listings and reservations.",
-    href: "https://reservationcarrent.com",
+    href: "https://www.reservationcarrent.com",
     desktop: "/images/work/reservationcarrent-desktop.webp",
     mobile: "/images/work/reservationcarrent-mobile.webp",
   },
   {
     name: "Pinnacle Network & Security",
+    slug: "pinnacle",
+    task: "Evaluate a technical provider before a call",
+    inspect: "Start with the service directory, then open a specialty such as network architecture. A buyer can review the scope before scheduling a consultation.",
+    example: "Inspect the service directory",
+    path: "/services",
     industry: "IT & Cybersecurity",
     description: "Corporate website for a managed network and security provider.",
-    href: "https://pinnaclenetsec.com",
+    href: "https://www.pinnaclenetsec.com",
     desktop: "/images/work/pinnaclenetsec-desktop.webp",
     mobile: "/images/work/pinnaclenetsec-mobile.webp",
   },

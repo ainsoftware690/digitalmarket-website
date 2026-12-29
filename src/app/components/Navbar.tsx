@@ -11,7 +11,7 @@ import { site } from "@/lib/site";
 /** Pages that open with a full-bleed photo hero; the header sits transparent over it until scroll. */
 function hasDarkHero(path: string) {
   if (["/", "/about", "/vista", "/work", "/industries", "/services"].includes(path)) return true;
-  if (path.startsWith("/industries/")) return true;
+  if (path.startsWith("/locations") || path.startsWith("/industries/")) return true;
   return path.startsWith("/services/") && path !== "/services/business-credit-education";
 }
 
@@ -73,7 +73,7 @@ export default function Navbar() {
             : "border-transparent bg-white/95 backdrop-blur"
       }`}
     >
-      <nav aria-label="Main" className="mx-auto flex h-[72px] max-w-[1200px] items-center gap-6 px-5 lg:px-8">
+      <nav aria-label="Main" className="mx-auto flex h-[72px] max-w-[1240px] items-center gap-4 px-5 lg:px-8">
         <Link href="/" className="shrink-0" aria-label={`${site.name} home`}>
           <Image
             src={clear ? "/images/logo-light.webp" : "/images/logo.webp"}
@@ -85,14 +85,14 @@ export default function Navbar() {
           />
         </Link>
 
-        <div className="ml-auto hidden items-center gap-1 lg:flex">
+        <div className="ml-auto hidden items-center gap-1 min-[1150px]:flex">
           <div className="relative" ref={servicesRef}>
             <button
               type="button"
               aria-expanded={servicesOpen}
               aria-controls="services-menu"
               onClick={() => setServicesOpen((o) => !o)}
-              className={`flex items-center gap-1 rounded-lg px-3 py-2 font-medium ${linkTone} ${
+              className={`flex items-center gap-1 rounded-lg px-2 py-2 font-medium ${linkTone} ${
                 pathname.startsWith("/services") && !clear ? "!text-signal-press" : ""
               }`}
             >
@@ -139,7 +139,7 @@ export default function Navbar() {
               key={item.href}
               href={item.href}
               aria-current={isActive(item.href) ? "page" : undefined}
-              className={`rounded-lg px-3 py-2 font-medium ${linkTone} ${isActive(item.href) && !clear ? "!text-signal-press" : ""}`}
+              className={`rounded-lg px-2 py-2 font-medium ${linkTone} ${isActive(item.href) && !clear ? "!text-signal-press" : ""}`}
             >
               {item.label}
             </Link>
@@ -149,17 +149,17 @@ export default function Navbar() {
         <div className="ml-auto flex items-center gap-2 lg:ml-2">
           <a
             href={`tel:${site.phones.sales.e164}`}
-            className={`hidden items-center gap-2 rounded-lg px-3 py-2 font-semibold xl:flex ${linkTone}`}
+            className={`hidden whitespace-nowrap items-center gap-2 rounded-lg px-1 py-2 text-sm font-semibold min-[1350px]:flex ${linkTone}`}
           >
             <Phone className={`h-4 w-4 ${clear ? "text-signal" : "text-signal-press"}`} aria-hidden />
             {site.phones.sales.display}
           </a>
-          <Link href="/free-audit" className="btn btn-primary hidden sm:inline-flex">
+          <Link href="/free-audit" className="btn btn-primary max-sm:hidden!">
             Get a free audit
           </Link>
           <button
             type="button"
-            className={`grid h-11 w-11 place-items-center rounded-lg border lg:hidden ${clear ? "border-white/30 text-white" : "border-line text-ink"}`}
+            className={`grid h-11 w-11 place-items-center rounded-lg border min-[1150px]:hidden ${clear ? "border-white/30 text-white" : "border-line text-ink"}`}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -173,7 +173,7 @@ export default function Navbar() {
 
       {/* Outside the header: its backdrop-filter would trap a fixed-position child. */}
       {menuOpen && (
-        <div id="mobile-menu" className="fixed inset-x-0 bottom-0 top-[72px] z-50 overflow-y-auto border-t border-line bg-white lg:hidden">
+        <div id="mobile-menu" className="fixed inset-x-0 bottom-0 top-[72px] z-50 overflow-y-auto border-t border-line bg-white min-[1150px]:hidden">
           <div className="mx-auto max-w-[1200px] px-5 py-6">
             {pillars.map((p) => (
               <div key={p.id} className="border-b border-line pb-5 mb-5">
