@@ -13,7 +13,7 @@ import { useEffect } from "react";
  *   click_whatsapp  (wa.me link)
  *   click_email     (mailto: link)
  *   click_booking   (booking link; data-track="booking")
- * Mark generate_lead and click_call as conversions in GA4 and Google Ads.
+ * Use generate_lead for submitted forms. Clicks are intent signals only.
  */
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? "";
 
@@ -35,6 +35,7 @@ function eventForLink(a: HTMLAnchorElement): string | null {
   const explicit = a.dataset.track;
   if (explicit) return `click_${explicit}`;
   const href = a.getAttribute("href") ?? "";
+  if (href === "/free-audit") return "click_audit";
   if (href.startsWith("tel:")) return "click_call";
   if (href.startsWith("mailto:")) return "click_email";
   if (href.includes("wa.me/")) return "click_whatsapp";
@@ -50,7 +51,7 @@ export default function Analytics() {
       const name = eventForLink(a as HTMLAnchorElement);
       if (name) {
         track(name, {
-          link_url: a.getAttribute("href"),
+          link_url: a.getAttribute("href")?.split("?")[0],
           link_text: a.textContent?.trim().slice(0, 80),
           page_path: window.location.pathname,
         });
@@ -60,7 +61,7 @@ export default function Analytics() {
     return () => document.removeEventListener("click", onClick, { capture: true });
   }, []);
 
-  if (!GTM_ID) return null;
+  if (!/^GTM-[A-Z0-9]+$/.test(GTM_ID)) return null;
 
   return (
     <>

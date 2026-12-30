@@ -204,6 +204,9 @@ export default function ServicePage({ slug }: { slug: ServicePageContent["slug"]
       )}
 
       <Faq items={page.faqs} title={`${service.title}: common questions`} />
+      <Container className="pb-12">
+        <Link href="/work" className="link">Explore three website projects on desktop and mobile →</Link>
+      </Container>
       <FinalCta />
     </main>
   );

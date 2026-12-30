@@ -4,7 +4,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
 
   images: {
-    formats: ["image/avif", "image/webp"],
+    formats: ["image/webp", "image/avif"],
+    qualities: [70, 75],
   },
 
   async redirects() {

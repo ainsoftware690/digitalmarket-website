@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { track } from "./Analytics";
+import { SERVICE_OPTIONS } from "@/lib/lead-options";
 import { site } from "@/lib/site";
 
 declare global {
@@ -15,28 +16,6 @@ declare global {
 }
 
 const RECAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? "";
-
-export const SERVICE_OPTIONS = [
-  "Website design & development",
-  "E-commerce store",
-  "Mobile app",
-  "SEO & local SEO",
-  "Google & Meta ads",
-  "Content & short-form video",
-  "AI chatbot & automation",
-  "Not sure yet",
-] as const;
-
-/** Maps /contact?service=<service slug> to a dropdown option. */
-export const SERVICE_OPTION_BY_SLUG: Record<string, (typeof SERVICE_OPTIONS)[number]> = {
-  "web-development": "Website design & development",
-  "e-commerce-development": "E-commerce store",
-  "mobile-app-development": "Mobile app",
-  "seo-optimizer": "SEO & local SEO",
-  "digital-marketing": "Google & Meta ads",
-  "ai-content-video-creation": "Content & short-form video",
-  "ai-automation-systems": "AI chatbot & automation",
-};
 
 const BUDGETS = ["Under $1,000", "$1,000 – $2,500", "$2,500 – $5,000", "$5,000 – $10,000", "$10,000+", "Not sure yet"];
 
@@ -55,11 +34,12 @@ const SMS_CONSENT_TEXT =
 
 type Variant = "audit" | "contact";
 
-async function getRecaptchaToken(action: string): Promise<string> {
+export async function getRecaptchaToken(action: string): Promise<string> {
   if (!RECAPTCHA_SITE_KEY || typeof window === "undefined" || !window.grecaptcha) return "";
   return new Promise((resolve) => {
+    const timeout = window.setTimeout(() => resolve(""), 9000);
     window.grecaptcha!.ready(() => {
-      window.grecaptcha!.execute(RECAPTCHA_SITE_KEY, { action }).then(resolve, () => resolve(""));
+      window.grecaptcha!.execute(RECAPTCHA_SITE_KEY, { action }).then(resolve, () => resolve("")).finally(() => window.clearTimeout(timeout));
     });
   });
 }
@@ -69,7 +49,7 @@ function smsRecord(phone: string, consent: boolean): string {
   const lines = [`Mobile number: ${phone || "(not given)"}`];
   if (consent) {
     lines.push(
-      `SMS consent: YES, marketing. Given ${new Date().toISOString()} on ${window.location.href}`,
+      `SMS consent: YES, marketing. Given ${new Date().toISOString()} on ${window.location.origin + window.location.pathname}`,
       `Consent text (version ${SMS_CONSENT_VERSION}): "${SMS_CONSENT_TEXT}"`
     );
   } else {
@@ -78,7 +58,7 @@ function smsRecord(phone: string, consent: boolean): string {
   return lines.join("\n");
 }
 
-export default function LeadForm({ variant, defaultService = "" }: { variant: Variant; defaultService?: string }) {
+export default function LeadForm({ variant, defaultService = "", market }: { market?: string; variant: Variant; defaultService?: string }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState<string>("");
 
@@ -95,11 +75,16 @@ export default function LeadForm({ variant, defaultService = "" }: { variant: Va
       return;
     }
 
+    if (variant === "contact" && (data.message?.trim().length ?? 0) < 10) {
+      setStatus("error");
+      setError("Please include at least 10 characters about your project.");
+      return;
+    }
     if (variant === "audit") {
       data.service = "Free audit";
       const goal = data.goal?.trim();
       data.message = [
-        "Free audit request.",
+        market ? `Free audit request for ${market}.` : "Free audit request.",
         `Website: ${data.website || "(none yet)"}`,
         `Main goal: ${goal || "(not given)"}`,
         smsRecord(phone, smsConsent),
@@ -115,13 +100,18 @@ export default function LeadForm({ variant, defaultService = "" }: { variant: Va
     setError("");
     try {
       const token = await getRecaptchaToken(variant === "audit" ? "free_audit" : "contact");
+      if (RECAPTCHA_SITE_KEY && !token) {
+        setError(`Verification could not load. Refresh and try again or call ${site.phones.sales.display}.`);
+        setStatus("error");
+        return;
+      }
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...data, token }),
       });
-      const json = (await res.json().catch(() => ({}))) as { message?: string; errors?: string[] };
-      if (!res.ok) {
+      const json = (await res.json().catch(() => ({}))) as { success?: boolean; message?: string; errors?: string[] };
+      if (!res.ok || !json.success) {
         setStatus("error");
         setError(json.errors?.join(". ") || json.message || "The message didn't send. Check the fields and try again.");
         return;
@@ -131,7 +121,8 @@ export default function LeadForm({ variant, defaultService = "" }: { variant: Va
       track("generate_lead", {
         form_name: variant === "audit" ? "free_audit" : "contact",
         service: data.service || "",
-        sms_opt_in: smsConsent,
+        market: market ?? "unspecified",
+        page_path: window.location.pathname,
       });
     } catch {
       setStatus("error");
@@ -146,8 +137,8 @@ export default function LeadForm({ variant, defaultService = "" }: { variant: Va
         <h2 className="title mt-4 text-2xl text-ink">{variant === "audit" ? "Audit requested" : "Message sent"}</h2>
         <p className="mt-3 text-[17px] leading-relaxed text-muted">
           {variant === "audit"
-            ? "We'll review your site and send your audit video by email within two business days. A confirmation is on its way to your inbox now."
-            : "We reply within one business day. A confirmation is on its way to your inbox now."}
+            ? "We'll review your site and send your audit video by email within two business days."
+            : "We reply within one business day."}
         </p>
         <p className="mt-6 text-[15px] text-muted">
           Need us sooner? Call{" "}

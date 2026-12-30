@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
 import { fullAddress, site, whatsappUrl } from "@/lib/site";
-import LeadForm, { SERVICE_OPTION_BY_SLUG } from "../components/LeadForm";
+import LeadForm from "../components/LeadForm";
+import { SERVICE_OPTION_BY_SLUG } from "@/lib/lead-options";
 import { Breadcrumbs, Container } from "../components/ui/SectionHeading";
 
 export const metadata: Metadata = pageMetadata({
@@ -21,7 +22,7 @@ const NEXT_STEPS = [
 
 export default async function ContactPage({ searchParams }: Props) {
   const { service } = await searchParams;
-  const defaultService = service ? SERVICE_OPTION_BY_SLUG[service] ?? "" : "";
+  const defaultService = typeof service === "string" && Object.prototype.hasOwnProperty.call(SERVICE_OPTION_BY_SLUG, service) ? SERVICE_OPTION_BY_SLUG[service] : "";
   const { sales, support } = site.phones;
 
   return (
@@ -51,7 +52,7 @@ export default async function ContactPage({ searchParams }: Props) {
                 <div>
                   <dt className="text-[15px] text-muted">Existing clients, support and billing</dt>
                   <dd className="mt-1">
-                    <a href={`tel:${support.e164}`} className="title text-xl text-ink hover:text-signal-press">
+                    <a href={`tel:${support.e164}`} className="title break-all text-xl text-ink hover:text-signal-press">
                       {support.display}
                     </a>
                   </dd>
@@ -59,13 +60,13 @@ export default async function ContactPage({ searchParams }: Props) {
                 <div>
                   <dt className="text-[15px] text-muted">Email</dt>
                   <dd className="mt-1">
-                    <a href={`mailto:${site.email.general}`} className="title text-xl text-ink hover:text-signal-press">
+                    <a href={`mailto:${site.email.general}`} className="title break-all text-xl text-ink hover:text-signal-press">
                       {site.email.general}
                     </a>
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[15px] text-muted">Head office</dt>
+                  <dt className="text-[15px] text-muted">Head office · Please call before visiting</dt>
                   <dd className="mt-1 text-[17px] text-ink">
                     <a
                       href={`https://maps.google.com/?q=${encodeURIComponent(fullAddress)}`}

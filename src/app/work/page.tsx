@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { pageMetadata } from "@/lib/seo";
-import { caseStudies } from "@/lib/proof";
+import { caseStudies, liveProjects } from "@/lib/proof";
 import { Container, SectionHeading } from "../components/ui/SectionHeading";
-import PhotoHero from "../components/ui/PhotoHero";
-import { WorkPreview } from "../components/home/Proof";
-import { photos } from "@/lib/photos";
+import { Breadcrumbs } from "../components/ui/SectionHeading";
+import Link from "next/link";
+import { Reviews, WorkPreview } from "../components/home/Proof";
+
 import FinalCta from "../components/home/FinalCta";
 
 export const metadata: Metadata = pageMetadata({
@@ -18,13 +19,19 @@ export const metadata: Metadata = pageMetadata({
 export default function WorkPage() {
   return (
     <main>
-      <PhotoHero
-        photo={photos["web-development-2"]}
-        breadcrumbs={[{ name: "Home", href: "/" }, { name: "Work" }]}
-        title="Work you can click on"
-        intro="Every project here is live. Open it on your phone, check how fast it loads, try the booking flow. Ask us for examples closer to your industry and we'll send them."
-      />
-
+      <section className="-mt-[72px] bg-ink pt-28 pb-12 text-white">
+        <Container>
+          <Breadcrumbs items={[{name:"Home",href:"/"},{name:"Our work"}]} light />
+          <h1 className="display mt-7 text-5xl">Explore our website projects</h1>
+          <p className="mt-4 max-w-2xl text-lg text-white/85">Choose a project and try the steps a customer would take. You can open each site without booking a sales call.</p>
+          <div className="mt-7 grid gap-5 sm:grid-cols-3">
+            {liveProjects.map(p=><a href={`#${p.slug}`} key={p.slug} className="rounded-xl border border-white/35 p-2 hover:border-signal">
+              {p.desktop && <Image src={p.desktop} alt="" width={1440} height={900} unoptimized className="w-full rounded-lg" />}
+              <span className="title block px-2 py-3">{p.name} ↓</span>
+            </a>)}
+          </div>
+        </Container>
+      </section>
       {caseStudies.length > 0 && (
         <section aria-labelledby="case-studies-heading" className="border-t border-line bg-paper py-20 sm:py-24">
           <Container>
@@ -73,6 +80,19 @@ export default function WorkPage() {
 
       <WorkPreview showAllLink={false} />
 
+      <Reviews />
+      <Container className="grid gap-8 py-16 md:grid-cols-2">
+        <div>
+          <h2 className="title text-2xl text-ink">Want to see how we’d approach your business?</h2>
+          <p className="my-4 text-muted">Request a free review of your own website and Google presence. Within two business days, you’ll get a short video with three changes we’d make first.</p>
+          <Link className="link" href="/free-audit">Request a free video audit →</Link>
+        </div>
+        <div>
+          <h2 className="title text-2xl text-ink">Have we worked together?</h2>
+          <p className="my-4 text-muted">Tell us what helped and what we could have done better. Your feedback stays private unless you give permission to share it.</p>
+          <Link className="link" href="/feedback">Share project feedback →</Link>
+        </div>
+      </Container>
       <FinalCta title="Want a site like these for your business?" />
     </main>
   );

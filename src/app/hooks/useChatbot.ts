@@ -2,6 +2,7 @@
 
 // src/hooks/useChatbot.ts
 
+import { site } from "@/lib/site";
 import { useReducer, useCallback, useRef, useEffect } from "react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -59,7 +60,7 @@ const INITIAL_STATE: ChatState = { messages: [], status: "idle" };
 
 const FALLBACK_ERROR_CONTENT =
   "Something went wrong. Please contact us at **helpdesk@digitalmarketmart.com** " +
-  "or call **+1 (301) 478-6786**.";
+  `or call **${site.phones.sales.display}**.`;
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 export interface UseChatbotReturn {
@@ -89,8 +90,8 @@ export function useChatbot(): UseChatbotReturn {
     dispatch({ type: "SET_STATUS", payload: "loading"  });
 
     // Build history to send (only role + content — no client-side metadata)
-    const history: SendableMessage[] = [...state.messages, userMessage].map(
-      ({ role, content: c }) => ({ role, content: c }),
+    const history: SendableMessage[] = [...state.messages, userMessage].filter(m=>!m.isError).slice(-19).map(
+      ({ role, content: c }) => ({ role, content: c.slice(0, 1000) }),
     );
 
     try {

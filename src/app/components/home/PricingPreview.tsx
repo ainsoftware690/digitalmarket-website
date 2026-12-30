@@ -30,12 +30,12 @@ export default function PricingPreview() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.name} className="border-b border-line last:border-0">
-                <th scope="row" className="p-6 align-top">
+                <th scope="row" className="p-3 sm:p-6 align-top">
                   <span className="title block text-lg text-ink">{r.name}</span>
                   <span className="mt-1 block text-[15px] font-normal text-muted">{r.note}</span>
                 </th>
-                <td className="p-6 text-right align-top">
-                  <span className="display text-[1.7rem] whitespace-nowrap text-ink">{r.price}</span>
+                <td className="p-3 sm:p-6 text-right align-top">
+                  <span className="display text-xl sm:text-[1.7rem] whitespace-nowrap text-ink">{r.price}</span>
                 </td>
               </tr>
             ))}

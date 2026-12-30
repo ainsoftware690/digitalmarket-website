@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowUpRight, Pause, Play } from "lucide-react";
 import { photos, type Photo } from "@/lib/photos";
 import { Container } from "../ui/SectionHeading";
-import LeadFeed from "./LeadFeed";
+import ProjectShowcase from "./ProjectShowcase";
 
 /**
  * Homepage hero: a cinematic slideshow, one slide per service, under a navy wash.
@@ -46,6 +46,7 @@ const CHANNELS = [
 
 export default function Hero() {
   const [active, setActive] = useState(0);
+  const [hidden, setHidden] = useState(false);
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [cycle, setCycle] = useState(0); // restarts the progress bar when a slide is picked
@@ -61,12 +62,12 @@ export default function Hero() {
 
   // Pause while the tab is hidden so slides don't race ahead.
   useEffect(() => {
-    const onVis = () => setPaused(document.hidden);
+    const onVis = () => setHidden(document.hidden);
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
 
-  const playing = !SHOWREEL && !paused && !reduced;
+  const playing = !SHOWREEL && !hidden && !paused && !reduced;
 
   useEffect(() => {
     if (!playing) return;
@@ -122,13 +123,14 @@ export default function Hero() {
             preload="metadata"
           />
         ) : (
-          SLIDES.map((s, i) => (
+          SLIDES.map((s, i) => (i === active || (!reduced && (i === (active + 1) % SLIDES.length || i === (active + SLIDES.length - 1) % SLIDES.length))) && (
             <div key={s.photo.src} className="hero-slide absolute inset-0" data-on={i === active}>
               <Image
                 src={s.photo.src}
                 alt=""
                 fill
                 priority={i === 0}
+                fetchPriority={i === active ? "high" : "low"}
                 sizes="100vw"
                 quality={70}
                 className="object-cover object-[65%_center]"
@@ -155,7 +157,7 @@ export default function Hero() {
 
           <h1 className="display mt-7 text-[clamp(2.6rem,5.4vw,4.8rem)]">
             <span className="line-mask" style={{ ["--line" as string]: 0 }}>
-              <span className="lg:whitespace-nowrap!">Websites that sell.</span>
+              <span className="lg:whitespace-nowrap!">Websites that sell.{" "}</span>
             </span>
             <span className="line-mask" style={{ ["--line" as string]: 1 }}>
               <span className="lg:whitespace-nowrap!">Marketing that fills them.</span>
@@ -177,7 +179,7 @@ export default function Hero() {
               Get a free audit
             </Link>
             <Link href="/work" className="btn btn-on-dark h-14 px-7 text-[1.05rem]">
-              See our work
+              View all projects
             </Link>
           </div>
 
@@ -238,7 +240,7 @@ export default function Hero() {
         </div>
 
         <div className="fade-up mx-auto w-full max-w-[440px] lg:mr-0" style={{ ["--d" as string]: 500 }}>
-          <LeadFeed />
+          <ProjectShowcase />
         </div>
       </Container>
 

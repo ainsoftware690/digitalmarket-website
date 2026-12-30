@@ -44,7 +44,7 @@ export const site = {
   phones: {
     sales: {
       e164: "+12408531909",
-      display: "+1 2408531909",
+      display: "+1 (240) 853-1909",
       label: "Sales & New Projects",
       purpose: "New enquiries, quotes and project consultations. Also our WhatsApp Business line.",
       whatsapp: true,

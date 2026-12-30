@@ -26,7 +26,7 @@ export const HOME_FAQS: FaqItem[] = [
   },
   {
     q: "Where is your team based?",
-    a: "Our head office is in Hagerstown, Maryland, and we work with clients across the United States and in the UAE, Saudi Arabia and Qatar. Most work happens over video calls, email and a shared project board.",
+    a: "Our US sales team is based in Hagerstown, Maryland. We work with clients across the United States and in the UAE, Saudi Arabia and Qatar. Most work happens over video calls, email and a shared project board.",
   },
 ];
 
